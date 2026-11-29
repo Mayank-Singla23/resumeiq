@@ -150,4 +150,42 @@ const logout = asyncHandler(async (req, res) => {
   res.json({ message: 'You have been logged out.' });
 });
 
-module.exports = { register, login, me, logout, forgotPassword, resetPassword };
+/**
+ * Change password while logged in. The current password must be given again,
+ * so someone who finds an unlocked browser cannot lock the owner out.
+ * Every other device is logged out, and this one gets a fresh token.
+ */
+const changePassword = asyncHandler(async (req, res) => {
+  const currentPassword = String(req.body.currentPassword || '');
+  const newPassword = String(req.body.newPassword || '');
+
+  if (!currentPassword) {
+    throw new AppError('Enter your current password.', 400);
+  }
+
+  const user = await User.findById(req.userId).select('+password');
+  if (!user) {
+    throw new AppError('Please log in to continue.', 401);
+  }
+  if (!(await bcrypt.compare(currentPassword, user.password))) {
+    throw new AppError('Your current password is incorrect.', 400);
+  }
+
+  assertStrongPassword(newPassword);
+  if (await bcrypt.compare(newPassword, user.password)) {
+    throw new AppError('Your new password must be different from the current one.', 400);
+  }
+
+  user.password = await bcrypt.hash(newPassword, 10);
+  user.passwordChangedAt = new Date();
+  user.tokenVersion = (user.tokenVersion || 0) + 1; // cancels every older login
+  await user.save();
+
+  res.json({
+    message: 'Your password has been changed.',
+    token: signToken(user), // keeps this browser logged in
+    user: user.toSafeObject(),
+  });
+});
+
+module.exports = { register, login, me, logout, changePassword, forgotPassword, resetPassword };

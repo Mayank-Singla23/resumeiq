@@ -33,7 +33,12 @@ export function AuthProvider({ children }) {
     logout() {
       // Tell the server to cancel the token, then forget it here. The local
       // logout happens straight away even if the server cannot be reached.
-      api.post('/auth/logout').catch(() => {});
+      // The token is read now and sent explicitly, because it is removed from
+      // storage on the next line, before the request actually leaves.
+      const token = localStorage.getItem('resumeiq_token');
+      if (token) {
+        api.post('/auth/logout', null, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      }
       localStorage.removeItem('resumeiq_token');
       setUser(null);
     },

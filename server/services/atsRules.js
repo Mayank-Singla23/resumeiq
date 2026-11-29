@@ -21,7 +21,10 @@
  */
 const { ATS_CATEGORY_WEIGHTS } = require('../config/scoringWeights');
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+// The lookbehind and the {1,64} limit matter: without them, a long run of
+// letters with no "@" makes this pattern re-scan the text from every
+// position, which can freeze the server for a minute on a crafted file.
+const EMAIL = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}/;
 const PHONE = /(\+?\d[\d\s().-]{8,}\d)/;
 const LINK = /(linkedin\.com\/[\w/-]+|github\.com\/[\w-]+|https?:\/\/\S+)/i;
 

@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard';
 import Analyze from './pages/Analyze';
 import Results from './pages/Results';
 import History from './pages/History';
+import ChangePassword from './pages/ChangePassword';
 
 export default function App() {
   return (
@@ -29,6 +30,7 @@ export default function App() {
           <Route path="/analyze" element={<Analyze />} />
           <Route path="/history" element={<History />} />
           <Route path="/results/:id" element={<Results />} />
+          <Route path="/change-password" element={<ChangePassword />} />
         </Route>
       </Route>
 

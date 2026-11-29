@@ -8,6 +8,14 @@ function errorHandler(error, req, res, next) {
     return res.status(400).json({ message: `That file is too large. The maximum size is ${maxMb} MB.` });
   }
 
+  // A request body that is not valid JSON. Do not echo the parser's own text.
+  if (error.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'The request could not be read. Please try again.' });
+  }
+  if (error.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'That request is too large.' });
+  }
+
   if (error.code === 11000) {
     return res.status(409).json({ message: 'An account with this email already exists.' });
   }

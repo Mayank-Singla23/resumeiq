@@ -11,7 +11,7 @@ import ThemeToggle from '../components/ThemeToggle';
 
 const steps = [
   { icon: FileText, title: 'Upload your resume', body: 'Add a PDF or DOCX file. The server reads the text and never saves the file.' },
-  { icon: Briefcase, title: 'Add the job description', body: 'Upload the posting as a file or paste it. ResumeIQ compares the two documents.' },
+  { icon: Briefcase, title: 'Add the job description', body: 'Upload the job posting as a PDF or DOCX. ResumeIQ compares the two documents.' },
   { icon: BarChart3, title: 'Read your report', body: 'See your scores, matched and missing skills, and clear steps to improve.' },
 ];
 

@@ -224,7 +224,7 @@ export default function Results() {
       </div>
 
       {/* Tabs */}
-      <div role="tablist" aria-label="Report sections" className="no-scrollbar sticky top-0 z-20 -mx-4 my-6 flex gap-1 overflow-x-auto border-y border-slate-200 bg-canvas/90 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:bg-surface/90 sm:px-2">
+      <div role="tablist" aria-label="Report sections" className="no-scrollbar sticky top-16 z-20 -mx-4 my-6 flex gap-1 overflow-x-auto border-y border-slate-200 bg-canvas/90 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:bg-surface/90 sm:px-2">
         {TABS.map(({ id: tabId, label, icon: Icon }) => {
           const active = tab === tabId;
           return (

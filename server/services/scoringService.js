@@ -319,9 +319,9 @@ function buildSkillEvidence(resumeText, matchedSkills) {
   const proof = new Map();
   let section = 'body';
 
-  String(resumeText).split('\n').forEach((rawLine) => {
+  String(resumeText).split('\n').slice(0, 3000).forEach((rawLine) => {
     const line = rawLine.replace(/^[\s•●▪■◦*\-–·]+/, '').trim();
-    if (!line) return;
+    if (line.length < 2) return;
 
     // A short line that starts with a known heading word switches section.
     const looksLikeHeading = line.length <= 40 || /^[^:]{2,30}:/.test(line);

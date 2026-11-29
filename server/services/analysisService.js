@@ -22,6 +22,14 @@ function assertValidId(id) {
  * The full pipeline for one analysis:
  * validate -> extract text -> score (our code) -> feedback (Gemini) -> save.
  */
+// A real resume is a few thousand characters. Anything far beyond that is a
+// mistake or an attempt to overload the server, so it is refused.
+const MAX_RESUME_CHARS = 50000;
+// Each analysis can call Gemini. This cap stops one account from using up
+// the whole API quota (or running up a bill).
+const MAX_ANALYSES_PER_DAY = 30;
+const MAX_AI_RETRIES = 5;
+
 function auditIssuesOf(atsAudit) {
   return (atsAudit?.categories || [])
     .flatMap((category) => category.rules)
@@ -36,6 +44,12 @@ async function createAnalysis({ userId, file, jobDescription, jobTitle, skipAi =
   if (!file) {
     throw new AppError('Please upload a PDF or DOCX resume.', 400);
   }
+
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const recent = await ResumeAnalysis.countDocuments({ userId, createdAt: { $gt: since } });
+  if (recent >= MAX_ANALYSES_PER_DAY) {
+    throw new AppError(`You have reached the limit of ${MAX_ANALYSES_PER_DAY} analyses in 24 hours. Please try again tomorrow.`, 429);
+  }
   if (wordCount(description) < 40) {
     throw new AppError('Paste a job description of at least 40 words. A job title alone is not enough to score a match.', 400);
   }
@@ -46,6 +60,9 @@ async function createAnalysis({ userId, file, jobDescription, jobTitle, skipAi =
   // The file exists only in memory (see middleware/upload.js). After this
   // line we keep the extracted text and the raw file is garbage collected.
   const { text: resumeText, pages, format } = await extractResume(file);
+  if (resumeText.length > MAX_RESUME_CHARS) {
+    throw new AppError('That resume is too long to analyse. A resume should be one or two pages.', 400);
+  }
   if (resumeText.length < 80) {
     throw new AppError('We could not read enough text from that file. If it is a scanned image, export a text-based PDF or DOCX instead.', 400);
   }
@@ -162,6 +179,10 @@ async function retryAiFeedback(userId, id) {
   if (row.aiAvailable) {
     return toPublicAnalysis(row, { includeJobDescription: true });
   }
+  if ((row.aiAttempts || 0) >= MAX_AI_RETRIES) {
+    throw new AppError('AI feedback has been requested too many times for this analysis. Run a new analysis later.', 429);
+  }
+  row.aiAttempts = (row.aiAttempts || 0) + 1;
 
   const ai = await generateFeedback({
     resumeText: row.extractedResumeText,
@@ -229,8 +250,8 @@ async function updateResumeText(userId, id, text) {
   if (cleaned.length < 80) {
     throw new AppError('The resume text is too short to save. Keep at least a few lines.', 400);
   }
-  if (cleaned.length > 100000) {
-    throw new AppError('The resume text is too long.', 400);
+  if (cleaned.length > MAX_RESUME_CHARS) {
+    throw new AppError('The resume text is too long. Keep it under 50,000 characters.', 400);
   }
 
   const row = await findOwnedWithText(userId, id);

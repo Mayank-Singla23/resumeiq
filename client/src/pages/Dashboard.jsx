@@ -85,7 +85,7 @@ export default function Dashboard() {
         <EmptyState
           icon={FileSearch}
           title="No analyses yet"
-          body="Upload your resume and paste a job description. You will get three scores, your matched and missing skills, and suggestions to improve."
+          body="Upload your resume and a job description. You will get three scores, your matched and missing skills, and suggestions to improve."
           action={newAnalysisLink}
         />
       ) : (

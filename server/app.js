@@ -67,7 +67,15 @@ app.get('/api/health', async (req, res) => {
   try {
     await connectDB();
   } catch (error) {
-    database = `not connected: ${error.message}`;
+    // Say what kind of problem it is, without printing server names or settings.
+    const text = String(error.message || '');
+    const kind = /auth/i.test(text) ? 'the username or password in MONGO_URI was rejected'
+      : /not set|only works on your own computer/i.test(text) ? text
+        : /ENOTFOUND|querySrv/i.test(text) ? 'the address in MONGO_URI could not be found'
+          : /timed out|whitelist|IP/i.test(text) ? 'the database did not answer (check Network Access in Atlas)'
+            : 'see the server logs';
+    console.error('Health check: database not connected:', text);
+    database = `not connected: ${kind}`;
   }
   res.json({
     ok: database === 'connected',
@@ -97,6 +105,7 @@ app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/forgot-password', authLimiter);
 app.use('/api/auth/reset-password', authLimiter);
+app.use('/api/auth/change-password', authLimiter);
 app.use('/api/auth', authRoutes);
 app.use('/api/analysis', analysisLimiter, analysisRoutes);
 

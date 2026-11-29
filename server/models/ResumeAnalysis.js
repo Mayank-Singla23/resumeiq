@@ -59,6 +59,8 @@ const analysisSchema = new mongoose.Schema(
     // again, the stored AI feedback is reused, which saves Gemini quota.
     contentHash: { type: String, index: true },
     aiReused: { type: Boolean, default: false },
+    // How many times "Get AI feedback" was pressed for this analysis (capped).
+    aiAttempts: { type: Number, default: 0 },
 
     matchedSkills: { type: [String], default: [] },
     missingSkills: { type: [String], default: [] },

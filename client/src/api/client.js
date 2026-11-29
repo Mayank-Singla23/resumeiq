@@ -10,7 +10,8 @@ const api = axios.create({
 // Attach the login token to every request.
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY);
-  if (token) {
+  // Keep a header that was set on purpose (logout sends its token this way).
+  if (token && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

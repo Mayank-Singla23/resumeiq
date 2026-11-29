@@ -28,7 +28,7 @@
     "mongoose": "^8.19.2",
     "multer": "^2.0.2",
     "nodemailer": "^10.6.1",
-    "pdf-parse": "^2.4.5",
-    "pdfkit": "^0.21.0"
+    "pdfkit": "^0.21.0",
+    "unpdf": "^2.2.3"
   }
 }

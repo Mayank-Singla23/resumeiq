@@ -38,16 +38,14 @@ async function extractResume(file) {
 
   try {
     if (extension === '.pdf') {
-      const { PDFParse } = require('pdf-parse');
-      const parser = new PDFParse({ data: buffer });
-      try {
-        const parsed = await parser.getText();
-        // The library adds a marker such as "-- 1 of 2 --" after each page. Remove it.
-        const text = String(parsed.text || '').replace(/\n*-- \d+ of \d+ --\n*/g, '\n\n');
-        return { text: cleanText(text), pages: parsed.total || null, format: 'pdf' };
-      } finally {
-        await parser.destroy().catch(() => {});
-      }
+      // "unpdf" is a PDF reader made for serverless hosts such as Vercel. It
+      // needs no browser features (canvas, DOMMatrix), which other readers do.
+      // It is an ES module, so it is loaded with import() instead of require().
+      const { extractText, getDocumentProxy } = await import('unpdf');
+      const pdf = await getDocumentProxy(new Uint8Array(buffer));
+      const { totalPages, text } = await extractText(pdf, { mergePages: false });
+      const pages = Array.isArray(text) ? text : [text];
+      return { text: cleanText(pages.join('\n\n')), pages: totalPages || null, format: 'pdf' };
     }
 
     if (extension === '.docx') {
@@ -56,6 +54,8 @@ async function extractResume(file) {
       return { text: cleanText(parsed.value), pages: null, format: 'docx' };
     }
   } catch (error) {
+    // The user gets a simple message. The real cause goes to the server log.
+    console.error(`Could not read ${extension} file:`, error?.message || error);
     throw new AppError('This file could not be read. Export the resume as a text-based PDF or DOCX and try again.', 400);
   }
 

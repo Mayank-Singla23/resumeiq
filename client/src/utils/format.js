@@ -22,7 +22,7 @@ export function scoreTone(score) {
 // Hex colour for charts and rings, using the same bands as scoreTone.
 export function scoreColor(score) {
   if (score >= 80) return '#059669';
-  if (score >= 60) return '#7c3aed';
+  if (score >= 60) return '#2563eb';
   if (score >= 40) return '#d97706';
   return '#e11d48';
 }

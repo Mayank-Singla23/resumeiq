@@ -161,16 +161,6 @@ export default function Analyze() {
               disabled={submitting}
               note={`${words} words read`}
             />
-            {jobFile && !readingJob && jobText && (
-              <details className="mt-3 rounded-xl border border-slate-200">
-                <summary className="cursor-pointer px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:text-brand-700">
-                  See the text we read from this file
-                </summary>
-                <p className="max-h-56 overflow-y-auto whitespace-pre-wrap border-t border-slate-200 px-3.5 py-3 text-sm leading-relaxed text-slate-600">
-                  {jobText}
-                </p>
-              </details>
-            )}
           </Card>
         </div>
 

@@ -84,8 +84,7 @@ export default function Landing() {
 
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <span className="glow-blob animate-float -left-24 top-10 h-80 w-80 bg-brand-400" />
-        <span className="glow-blob animate-float right-0 top-40 h-96 w-96 bg-pink-400" style={{ animationDelay: '-3.5s' }} />
+        <div className="hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-2 lg:py-24">
           <div className="animate-fade-up">
@@ -119,7 +118,7 @@ export default function Landing() {
 
           {/* Sample report preview */}
           <div className="animate-fade-up relative" style={{ animationDelay: '150ms' }}>
-            <div className="animate-float rounded-3xl border border-slate-200 bg-surface p-6 shadow-2xl shadow-brand-500/10">
+            <div className="rounded-2xl border border-slate-200 bg-surface p-6 shadow-xl shadow-slate-900/5">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-xs font-medium text-slate-500">Sample report</p>
@@ -128,12 +127,12 @@ export default function Landing() {
                 <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Example data</span>
               </div>
               <div className="mt-5 flex items-end gap-3">
-                <p className="text-gradient text-6xl font-extrabold tracking-tight">74</p>
+                <p className="text-6xl font-extrabold tracking-tight text-slate-900">74</p>
                 <p className="pb-2 text-sm font-medium text-slate-500">job compatibility</p>
               </div>
               <div className="mt-5 space-y-3.5">
                 <PreviewBar label="Skill match" value={67} color="bg-brand-500" />
-                <PreviewBar label="Estimated ATS" value={71} color="bg-sky-500" />
+                <PreviewBar label="Estimated ATS" value={71} color="bg-brand-300" />
                 <PreviewBar label="Resume structure" value={100} color="bg-emerald-500" />
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -210,14 +209,13 @@ export default function Landing() {
       <section className="px-4 pb-20">
         <Reveal>
           <div className="bg-brand-gradient relative mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 overflow-hidden rounded-3xl px-8 py-12 text-white md:flex-row md:items-center">
-            <span className="glow-blob -right-10 -top-10 h-56 w-56 bg-white/50" />
-            <div className="relative">
+                        <div className="relative">
               <h2 className="text-3xl font-extrabold">Ready to check your resume?</h2>
               <p className="mt-2 max-w-xl text-white/85">Create an account, upload your resume and one job description, and read your report.</p>
             </div>
             <Link
               to={primary}
-              className="group relative inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-violet-700 shadow-lg transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
+              className="group relative inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-blue-800 shadow-lg transition duration-200 hover:-translate-y-0.5 hover:shadow-xl"
             >
               {user ? 'Open dashboard' : 'Create your account'}
               <ArrowRight size={16} className="transition duration-200 group-hover:translate-x-1" />

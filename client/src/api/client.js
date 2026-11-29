@@ -57,7 +57,21 @@ export const analysisApi = {
   // The PDF needs the login token, so it is fetched here and then handed to
   // the browser as a download (a plain link could not send the token).
   downloadResumePdf: async (id) => {
-    const response = await api.get(`/analysis/${id}/resume/pdf`, { responseType: 'blob', timeout: 60000 });
+    let response;
+    try {
+      response = await api.get(`/analysis/${id}/resume/pdf`, { responseType: 'blob', timeout: 60000 });
+    } catch (error) {
+      // Because a file was requested, an error also arrives as a file.
+      // Turn it back into { message } so the page can show what went wrong.
+      if (error.response?.data instanceof Blob) {
+        try {
+          error.response.data = JSON.parse(await error.response.data.text());
+        } catch {
+          error.response.data = {};
+        }
+      }
+      throw error;
+    }
     const match = /filename="([^"]+)"/.exec(response.headers['content-disposition'] || '');
     const url = URL.createObjectURL(response.data);
     const link = document.createElement('a');

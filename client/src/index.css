@@ -7,80 +7,86 @@
  * DESIGN TOKENS
  * Every colour in the app comes from these variables. The dark theme below
  * only swaps the variable values, so no component needs its own dark styles.
+ *
+ * Palette: navy and blue on cool greys. One accent colour, used sparingly.
+ * Green, amber and red are kept only for meaning (pass, warning, fail).
  */
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  /* Brand: violet */
-  --color-brand-50: #f5f3ff;
-  --color-brand-100: #ede9fe;
-  --color-brand-200: #ddd6fe;
-  --color-brand-300: #c4b5fd;
-  --color-brand-400: #a78bfa;
-  --color-brand-500: #8b5cf6;
-  --color-brand-600: #7c3aed;
-  --color-brand-700: #6d28d9;
-  --color-brand-800: #5b21b6;
-  --color-brand-900: #4c1d95;
+  /* Brand: blue */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
 
   /* Surfaces */
   --color-surface: #ffffff; /* cards, inputs, sidebar */
-  --color-canvas: #f7f6fc;  /* page background */
+  --color-canvas: #f5f7fa;  /* page background */
 
-  --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade-up: fade-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-float: float 7s ease-in-out infinite;
-  --animate-pop: pop 0.25s ease-out both;
+  --animate-pop: pop 0.2s ease-out both;
 
   @keyframes fade-up {
-    from { opacity: 0; transform: translateY(14px); }
+    from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes float {
     0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-14px); }
+    50% { transform: translateY(-8px); }
   }
   @keyframes pop {
-    from { opacity: 0; transform: scale(0.96); }
+    from { opacity: 0; transform: scale(0.97); }
     to { opacity: 1; transform: scale(1); }
   }
 }
 
 :root {
   color-scheme: light;
-  --gradient-brand: linear-gradient(135deg, #7c3aed 0%, #a855f7 50%, #ec4899 100%);
-  --chart-grid: #e7e5f0;
+  /* Used for the logo mark, primary buttons and the dark side panels. */
+  --gradient-brand: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  --chart-grid: #e2e8f0;
   --chart-text: #64748b;
   --chart-strong: #0f172a;
-  --shadow-glow: 0 12px 32px -12px rgb(124 58 237 / 0.45);
+  --shadow-glow: 0 10px 24px -12px rgb(37 99 235 / 0.55);
+  --shadow-card: 0 14px 30px -20px rgb(15 23 42 / 0.35);
 }
 
 /* DARK THEME: the same tokens, with new values. */
 .dark {
   color-scheme: dark;
 
-  --color-surface: #16141f;
-  --color-canvas: #0c0b12;
+  --color-surface: #111a2e;
+  --color-canvas: #0a1020;
 
   /* The grey scale is flipped: "900" is now the lightest text colour. */
-  --color-slate-50: #1d1b29;
-  --color-slate-100: #252233;
-  --color-slate-200: #2f2c41;
-  --color-slate-300: #403c56;
-  --color-slate-400: #77738d;
-  --color-slate-500: #9c98b0;
-  --color-slate-600: #bab7ca;
-  --color-slate-700: #d5d3e0;
-  --color-slate-800: #e7e5ef;
-  --color-slate-900: #f5f4f9;
+  --color-slate-50: #172136;
+  --color-slate-100: #1d2940;
+  --color-slate-200: #27344d;
+  --color-slate-300: #384862;
+  --color-slate-400: #7887a0;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #b4c0d1;
+  --color-slate-700: #d1d9e5;
+  --color-slate-800: #e4e9f0;
+  --color-slate-900: #f3f6fa;
   --color-slate-950: #ffffff;
 
-  /* Tinted backgrounds become soft glows, tinted text becomes lighter. */
-  --color-brand-50: color-mix(in oklab, #8b5cf6 14%, transparent);
-  --color-brand-100: color-mix(in oklab, #8b5cf6 24%, transparent);
-  --color-brand-200: color-mix(in oklab, #8b5cf6 40%, transparent);
-  --color-brand-700: #c4b5fd;
-  --color-brand-800: #ddd6fe;
-  --color-brand-900: #ede9fe;
+  /* Tinted backgrounds become soft washes, tinted text becomes lighter. */
+  --color-brand-50: color-mix(in oklab, #3b82f6 14%, transparent);
+  --color-brand-100: color-mix(in oklab, #3b82f6 24%, transparent);
+  --color-brand-200: color-mix(in oklab, #3b82f6 40%, transparent);
+  --color-brand-500: #60a5fa;
+  --color-brand-700: #93c5fd;
+  --color-brand-800: #bfdbfe;
+  --color-brand-900: #dbeafe;
 
   --color-emerald-50: color-mix(in oklab, #10b981 13%, transparent);
   --color-emerald-100: color-mix(in oklab, #10b981 22%, transparent);
@@ -106,10 +112,12 @@
   --color-amber-800: #fde68a;
   --color-amber-900: #fef3c7;
 
-  --chart-grid: #2f2c41;
-  --chart-text: #9c98b0;
-  --chart-strong: #f5f4f9;
-  --shadow-glow: 0 12px 36px -12px rgb(139 92 246 / 0.6);
+  --gradient-brand: linear-gradient(135deg, #1e40af 0%, #2563eb 100%);
+  --chart-grid: #27344d;
+  --chart-text: #94a3b8;
+  --chart-strong: #f3f6fa;
+  --shadow-glow: 0 10px 26px -12px rgb(59 130 246 / 0.6);
+  --shadow-card: 0 14px 30px -18px rgb(0 0 0 / 0.7);
 }
 
 html,
@@ -127,6 +135,7 @@ body {
   font-family: var(--font-sans);
   background: var(--color-canvas);
   color: var(--color-slate-900);
+  -webkit-font-smoothing: antialiased;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
@@ -137,7 +146,7 @@ textarea {
 }
 
 ::selection {
-  background: color-mix(in oklab, #8b5cf6 35%, transparent);
+  background: color-mix(in oklab, #3b82f6 30%, transparent);
 }
 
 /* Visible keyboard focus everywhere. */
@@ -152,57 +161,57 @@ textarea {
   background-image: var(--gradient-brand);
 }
 
+/* Emphasised words in headlines: the brand blue, as a quiet two-tone. */
 .text-gradient {
-  background-image: var(--gradient-brand);
+  background-image: linear-gradient(135deg, var(--color-brand-700), var(--color-brand-500));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Primary call-to-action: gradient fill, lifts and glows on hover. */
+/* Primary call-to-action: solid brand fill, a small lift on hover. */
 .btn-glow {
   background-image: var(--gradient-brand);
-  background-size: 160% 160%;
-  background-position: 0% 50%;
   color: #fff;
-  transition: background-position 0.5s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 .btn-glow:hover:not(:disabled) {
-  background-position: 100% 50%;
-  transform: translateY(-2px);
+  filter: brightness(1.1);
+  transform: translateY(-1px);
   box-shadow: var(--shadow-glow);
 }
 .btn-glow:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(0) scale(0.99);
 }
 
-/* Cards: soft lift and brand-tinted border on hover. */
+/* Cards: a soft lift and a brand-tinted border on hover. */
 .card-hover {
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .card-hover:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: var(--color-brand-300);
-  box-shadow: 0 18px 40px -22px rgb(124 58 237 / 0.45);
+  box-shadow: var(--shadow-card);
 }
 
-/* Blurred colour blobs behind the landing hero and auth panel. */
+/* Decorative colour blobs are switched off for a cleaner, calmer look. */
 .glow-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(70px);
-  opacity: 0.45;
-  pointer-events: none;
+  display: none;
 }
-.dark .glow-blob {
-  opacity: 0.3;
+
+/* A faint dotted grid behind the landing hero. */
+.hero-grid {
+  background-image: radial-gradient(color-mix(in oklab, var(--color-slate-400) 35%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent 85%);
 }
 
 /* Scroll reveal (see components/Reveal.jsx). */
 .reveal {
   opacity: 0;
-  transform: translateY(20px);
-  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform: translateY(14px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .reveal.is-visible {
   opacity: 1;
@@ -215,7 +224,7 @@ textarea {
   to { stroke-dashoffset: var(--ring-offset); }
 }
 .ring-draw {
-  animation: ring-draw 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: ring-draw 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 /* Progress bars grow from the left. */
@@ -225,7 +234,15 @@ textarea {
 }
 .bar-grow {
   transform-origin: left;
-  animation: bar-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: bar-grow 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Scrollable row without a visible scrollbar (used by the report tabs). */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* People who ask their device for less motion get none of the above. */
@@ -242,12 +259,4 @@ textarea {
     opacity: 1;
     transform: none;
   }
-}
-
-/* Scrollable row without a visible scrollbar (used by the report tabs). */
-.no-scrollbar {
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
 }

@@ -114,8 +114,8 @@ export default function Dashboard() {
                         contentStyle={{ borderRadius: 12, border: '1px solid var(--chart-grid)', background: 'var(--color-surface)', color: 'var(--chart-strong)', fontSize: 12 }}
                       />
                       <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-                      <Line type="monotone" dataKey="Job compatibility" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3 }} />
-                      <Line type="monotone" dataKey="Estimated ATS" stroke="#0ea5e9" strokeWidth={2} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="Job compatibility" stroke="#2563eb" strokeWidth={2.5} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="Estimated ATS" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} />
                       <Line type="monotone" dataKey="Skill match" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} />
                     </LineChart>
                   </ResponsiveContainer>

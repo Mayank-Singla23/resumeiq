@@ -12,8 +12,6 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <aside className="bg-brand-gradient relative hidden overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <span className="glow-blob animate-float -left-16 top-24 h-72 w-72 bg-white/40" />
-        <span className="glow-blob animate-float -right-20 bottom-10 h-80 w-80 bg-fuchsia-300" style={{ animationDelay: '-3s' }} />
 
         <Logo light className="relative" />
         <div className="relative">

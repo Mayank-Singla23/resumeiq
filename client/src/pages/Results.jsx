@@ -293,7 +293,7 @@ export default function Results() {
                       <PolarGrid stroke="var(--chart-grid)" />
                       <PolarAngleAxis dataKey="axis" tick={{ fontSize: 12, fill: 'var(--chart-text)' }} />
                       <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-                      <Radar dataKey="value" name="Score" stroke="#8b5cf6" strokeWidth={2} fill="#8b5cf6" fillOpacity={0.3} />
+                      <Radar dataKey="value" name="Score" stroke="#2563eb" strokeWidth={2} fill="#3b82f6" fillOpacity={0.22} />
                       <Tooltip contentStyle={tooltipStyle} />
                     </RadarChart>
                   </ResponsiveContainer>

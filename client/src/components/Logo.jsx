@@ -8,7 +8,7 @@ export default function Logo({ to = '/', light = false, className = '' }) {
         <ScanSearch size={18} />
       </span>
       <span className={`text-lg font-extrabold tracking-tight ${light ? 'text-white' : 'text-slate-900'}`}>
-        Resume<span className={light ? 'text-white/80' : 'text-gradient'}>IQ</span>
+        Resume<span className={light ? 'text-white/80' : 'text-brand-600'}>IQ</span>
       </span>
     </Link>
   );

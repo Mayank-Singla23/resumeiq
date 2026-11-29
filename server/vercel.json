@@ -3,8 +3,7 @@
   "framework": null,
   "functions": {
     "api/index.js": {
-      "maxDuration": 60,
-      "includeFiles": "node_modules/pdfkit/js/data/**"
+      "maxDuration": 60
     }
   },
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }]

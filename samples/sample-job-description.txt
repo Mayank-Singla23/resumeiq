@@ -1,0 +1,17 @@
+Java Full Stack Developer (Entry Level)
+
+We are looking for a Java Developer to join our product engineering team. You will design, build and maintain web applications used by thousands of customers.
+
+Responsibilities:
+- Develop backend services in Java and Spring Boot, and expose them as REST APIs.
+- Build responsive user interfaces with React and JavaScript.
+- Design and query relational databases in MySQL.
+- Package services with Docker and deploy them to AWS.
+- Write unit tests, review code and collaborate with designers and product managers.
+
+Requirements:
+- Bachelor's degree in Computer Science or a related field.
+- Strong knowledge of Java, Spring Boot and MySQL.
+- Working knowledge of React, Docker and AWS.
+- Familiarity with Git and Agile development.
+- Good communication and problem solving skills.

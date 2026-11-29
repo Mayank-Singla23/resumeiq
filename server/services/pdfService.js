@@ -1,5 +1,3 @@
-const PDFDocument = require('pdfkit');
-
 /**
  * Turns plain resume text into a clean, single-column PDF.
  *
@@ -36,6 +34,10 @@ function isHeading(line) {
 }
 
 function renderResumePdf(resumeText) {
+  // Loaded here, not at the top of the file, so the rest of the API still
+  // starts even if this one package has a problem on the hosting server.
+  const PDFDocument = require('pdfkit');
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 50, info: { Title: 'Resume', Creator: 'ResumeIQ' } });
     const chunks = [];

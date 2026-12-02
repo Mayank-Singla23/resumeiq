@@ -32,7 +32,8 @@ const SECTION_HEADINGS = {
   experience: /^(work |professional |relevant |industry )?(experience|employment( history)?|work history|internships?)$/i,
   education: /^(education|academic (background|qualifications?|details)|educational qualifications?|qualifications?)$/i,
   skills: /^(technical |key |core |professional )?(skills|competencies|technologies|skills (&|and) \w+( \w+)?)$/i,
-  summary: /^(professional |career |executive )?(summary|objective|profile|about me)$/i,
+  // Also accepts two-word forms such as "Summary Profile" or "Profile Summary".
+  summary: /^(professional |career |executive |personal )?(summary|objective|profile|about me)( (summary|profile|statement|objective))?$/i,
   projects: /^(academic |personal |key |major |notable )?projects?$/i,
 };
 // Looser check: does the topic appear anywhere at all, even without a clean heading?

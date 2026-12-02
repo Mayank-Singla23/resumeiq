@@ -59,6 +59,10 @@ const analysisSchema = new mongoose.Schema(
     // again, the stored AI feedback is reused, which saves Gemini quota.
     contentHash: { type: String, index: true },
     aiReused: { type: Boolean, default: false },
+    // When an edited resume is saved as a new analysis, it gets the next
+    // version number and a link back to the first analysis in the chain.
+    version: { type: Number, default: 1 },
+    parentAnalysisId: { type: mongoose.Schema.Types.ObjectId, ref: 'ResumeAnalysis' },
     // How many times "Get AI feedback" was pressed for this analysis (capped).
     aiAttempts: { type: Number, default: 0 },
 
@@ -81,6 +85,10 @@ const analysisSchema = new mongoose.Schema(
       projectIdeas: { type: [projectIdeaSchema], default: [] },
       missingSkillNotes: { type: [missingSkillNoteSchema], default: [] },
       actionItems: { type: [String], default: [] },
+      lineEdits: {
+        type: [{ _id: false, original: String, improved: String, reason: String }],
+        default: [],
+      },
       placementSuggestions: {
         type: [{ _id: false, change: String, where: String, reason: String }],
         default: [],

@@ -40,6 +40,35 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
   return error.response.data?.message || fallback;
 }
 
+// A file download needs the login token, so the file is fetched here and
+// then handed to the browser (a plain link could not send the token).
+async function downloadFile(path, params, fallbackName) {
+  let response;
+  try {
+    response = await api.get(path, { params, responseType: 'blob', timeout: 60000 });
+  } catch (error) {
+    // Because a file was requested, an error also arrives as a file.
+    // Turn it back into { message } so the page can show what went wrong.
+    if (error.response?.data instanceof Blob) {
+      try {
+        error.response.data = JSON.parse(await error.response.data.text());
+      } catch {
+        error.response.data = {};
+      }
+    }
+    throw error;
+  }
+  const match = /filename="([^"]+)"/.exec(response.headers['content-disposition'] || '');
+  const url = URL.createObjectURL(response.data);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = match ? match[1] : fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const analysisApi = {
   list: () => api.get('/analysis').then((response) => response.data.analyses),
   get: (id) => api.get(`/analysis/${id}`).then((response) => response.data.analysis),
@@ -52,37 +81,16 @@ export const analysisApi = {
   },
   // Asks Gemini again for a report that has no AI feedback yet.
   retryAi: (id) => api.post(`/analysis/${id}/ai`, null, { timeout: 60000 }).then((response) => response.data.analysis),
+  // Resume editor: one-click suggestions for the text in the editor
+  editSuggestions: (id, text) => api.post(`/analysis/${id}/resume/suggestions`, { text }).then((response) => response.data),
+  applyEdit: (id, text, suggestionId) => api.post(`/analysis/${id}/resume/apply`, { text, suggestionId }).then((response) => response.data),
   // Resume editor
   getResume: (id) => api.get(`/analysis/${id}/resume`).then((response) => response.data),
   updateResume: (id, text) => api.put(`/analysis/${id}/resume`, { text }).then((response) => response.data),
-  // The PDF needs the login token, so it is fetched here and then handed to
-  // the browser as a download (a plain link could not send the token).
-  downloadResumePdf: async (id) => {
-    let response;
-    try {
-      response = await api.get(`/analysis/${id}/resume/pdf`, { responseType: 'blob', timeout: 60000 });
-    } catch (error) {
-      // Because a file was requested, an error also arrives as a file.
-      // Turn it back into { message } so the page can show what went wrong.
-      if (error.response?.data instanceof Blob) {
-        try {
-          error.response.data = JSON.parse(await error.response.data.text());
-        } catch {
-          error.response.data = {};
-        }
-      }
-      throw error;
-    }
-    const match = /filename="([^"]+)"/.exec(response.headers['content-disposition'] || '');
-    const url = URL.createObjectURL(response.data);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = match ? match[1] : 'resume-updated.pdf';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  },
+  downloadResumePdf: (id, template = 'classic') => downloadFile(`/analysis/${id}/resume/pdf`, { template }, 'resume-updated.pdf'),
+  downloadResumeDocx: (id, template = 'classic') => downloadFile(`/analysis/${id}/resume/docx`, { template }, 'resume-updated.docx'),
+  // Saves the edited resume as a new analysis (version 2, 3...) against the same job.
+  reanalyse: (id) => api.post(`/analysis/${id}/reanalyse`, null, { timeout: 90000 }).then((response) => response.data.analysis),
   // Text extraction plus the Gemini call can take a while, so allow 90 seconds.
   create: (formData) => api.post('/analysis', formData, { timeout: 90000 }).then((response) => response.data.analysis),
 };

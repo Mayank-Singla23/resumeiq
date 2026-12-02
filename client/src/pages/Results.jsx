@@ -18,6 +18,7 @@ import SkillEvidence from '../components/SkillEvidence';
 import Spinner from '../components/Spinner';
 import WhatIfSimulator from '../components/WhatIfSimulator';
 import { Alert, Button, Card, CardTitle, Chip, PageHeader } from '../components/ui';
+import { useConfirm, useToast } from '../context/FeedbackContext';
 import { formatDate, scoreColor, scoreLabel } from '../utils/format';
 
 const TABS = [
@@ -89,6 +90,8 @@ export default function Results() {
   const [deleting, setDeleting] = useState(false);
   const [tab, setTab] = useState('overview');
   const [showJob, setShowJob] = useState(false);
+  const confirm = useConfirm();
+  const toast = useToast();
 
   useEffect(() => {
     setLoading(true);
@@ -125,10 +128,17 @@ export default function Results() {
   }, [analysis]);
 
   async function handleDelete() {
-    if (!window.confirm('Delete this analysis permanently? This cannot be undone.')) return;
+    const agreed = await confirm({
+      title: 'Delete this analysis?',
+      message: 'The report, its scores and the saved resume text will be removed permanently. This cannot be undone.',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!agreed) return;
     setDeleting(true);
     try {
       await analysisApi.remove(id);
+      toast.success('Analysis deleted.');
       navigate('/history', { replace: true });
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Could not delete this analysis.'));
@@ -406,7 +416,6 @@ export default function Results() {
         {/* ---------------- Update resume ---------------- */}
         {tab === 'edit' && (
           <>
-            <PlacementGuide analysis={analysis} />
             <ResumeEditor analysisId={id} />
             <Card>
               <button

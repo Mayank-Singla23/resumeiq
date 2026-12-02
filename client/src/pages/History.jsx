@@ -5,6 +5,7 @@ import { analysisApi, getErrorMessage } from '../api/client';
 import Spinner from '../components/Spinner';
 import { Alert, Card, CardTitle, Chip, EmptyState, PageHeader, ScoreBadge } from '../components/ui';
 import { formatDate } from '../utils/format';
+import { useConfirm, useToast } from '../context/FeedbackContext';
 
 const newAnalysisLink = (
   <Link
@@ -89,6 +90,8 @@ export default function History() {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState([]);
   const [deletingId, setDeletingId] = useState('');
+  const confirm = useConfirm();
+  const toast = useToast();
 
   useEffect(() => {
     analysisApi.list()
@@ -114,13 +117,20 @@ export default function History() {
   }
 
   async function handleDelete(item) {
-    if (!window.confirm(`Delete the analysis for "${item.jobTitle}" permanently? This cannot be undone.`)) return;
+    const agreed = await confirm({
+      title: 'Delete this analysis?',
+      message: `The analysis for "${item.jobTitle}" will be removed permanently. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!agreed) return;
     setDeletingId(item.id);
     setError('');
     try {
       await analysisApi.remove(item.id);
       setAnalyses((current) => current.filter((row) => row.id !== item.id));
       setSelected((current) => current.filter((value) => value !== item.id));
+      toast.success('Analysis deleted.');
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Could not delete that analysis.'));
     } finally {
@@ -206,7 +216,10 @@ export default function History() {
                             <Link to={`/results/${item.id}`} className="block truncate text-sm font-semibold text-slate-900 hover:text-brand-700">
                               {item.jobTitle}
                             </Link>
-                            <p className="truncate text-xs text-slate-500">{item.resumeFileName}</p>
+                            <p className="truncate text-xs text-slate-500">
+                              {item.version > 1 && <span className="mr-1.5 rounded bg-brand-50 px-1.5 py-0.5 font-semibold text-brand-700">v{item.version}</span>}
+                              {item.resumeFileName}
+                            </p>
                           </td>
                           <td className="whitespace-nowrap px-2 py-3 text-sm text-slate-600">{formatDate(item.createdAt)}</td>
                           <td className="px-2 py-3"><ScoreBadge score={item.compatibilityScore} /></td>

@@ -1,20 +1,50 @@
 /**
- * Turns plain resume text into a clean, single-column PDF.
+ * Turns plain resume text into a clean, single-column PDF, in one of two
+ * designs ("templates").
  *
- * It does not copy the design of the file the user uploaded. It builds a new,
- * simple layout from the text: name at the top, bold section headings with a
- * rule under them, and bullet points. Simple single-column layouts are also
- * the easiest for screening software to read.
+ * It does not copy the design of the file the user uploaded. A PDF stores
+ * every letter at a fixed position, so text inside an existing PDF cannot be
+ * edited and re-flowed reliably. Instead a new layout is built from the text.
+ * Simple single-column layouts are also the easiest for screening software
+ * to read.
  *
  * It uses "pdf-lib", which is pure JavaScript and reads no files from disk,
  * so it behaves the same on your computer and on a serverless host (Vercel).
  */
 
-const HEADING = /^(professional |career |technical |key |core |relevant |work |personal |academic )?(summary|objective|profile|about( me)?|skills|competencies|technologies|tools|education|projects?|experience|employment|work history|internships?|certifications?|achievements?|awards|publications|positions?( of responsibility)?|training|courses?|activities|volunteer(ing)?|leadership|languages|interests|hobbies|references|qualifications?)\b[\s:]*$/i;
-const BULLET = /^[•●▪■◦*\-–·]\s+/;
+const { reflowParagraphs, isHeading, BULLET } = require('../utils/textLayout');
 
-const PAGE = { width: 595.28, height: 841.89, margin: 50 }; // A4, in points
-const CONTENT_WIDTH = PAGE.width - PAGE.margin * 2;
+const PAGE = { width: 595.28, height: 841.89 }; // A4, in points
+
+/**
+ * The two designs. Both are plain, single-column and black-on-white, so they
+ * suit any resume and any field. To add another, copy one entry and change its values.
+ *   fonts:   'sans' (Helvetica) or 'serif' (Times)
+ *   header:  how the name and contact lines are drawn
+ *   heading: how section headings are drawn
+ */
+const TEMPLATES = {
+  classic: {
+    label: 'Classic',
+    description: 'Navy headings with a thin rule. A safe choice for any role.',
+    fonts: 'sans', margin: 50, body: 10.5, lineGap: 3.5,
+    header: 'left', nameSize: 20,
+    heading: 'rule', headingSize: 11,
+    accent: [0.118, 0.227, 0.541],
+  },
+  elegant: {
+    label: 'Elegant',
+    description: 'Serif type, centred name, black and white. Traditional and formal.',
+    fonts: 'serif', margin: 54, body: 11, lineGap: 3.5,
+    header: 'center', nameSize: 22,
+    heading: 'double', headingSize: 11.5,
+    accent: [0.1, 0.1, 0.1],
+  },
+};
+
+function listTemplates() {
+  return Object.entries(TEMPLATES).map(([id, template]) => ({ id, label: template.label, description: template.description }));
+}
 
 // The built-in PDF fonts only cover basic Latin characters. Swap the common
 // "smart" characters for plain ones and drop anything else they cannot draw.
@@ -29,14 +59,6 @@ function toPrintable(text) {
     .replace(/[  -​]/g, ' ')
     .replace(/[●▪■◦‣⁃]/g, '•')
     .replace(/[^\x0A\x20-\x7E¡-ÿ•]/g, '');
-}
-
-function isHeading(line) {
-  if (line.length > 45) return false;
-  if (HEADING.test(line)) return true;
-  // A short line in capitals, such as "TECHNICAL SKILLS".
-  const letters = line.replace(/[^A-Za-z]/g, '');
-  return letters.length >= 4 && line === line.toUpperCase() && !/[.@\d]/.test(line);
 }
 
 // Breaks one long line into several that fit the given width.
@@ -67,60 +89,80 @@ function wrap(text, font, size, maxWidth) {
   return lines;
 }
 
-async function renderResumePdf(resumeText) {
+// Draws the resume once with the given design values.
+async function drawResume(resumeText, design) {
   // Loaded here, not at the top of the file, so the rest of the API still
   // starts even if this one package has a problem on the hosting server.
   const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
 
   const colors = {
     text: rgb(0.12, 0.16, 0.22),
-    muted: rgb(0.42, 0.45, 0.5),
-    accent: rgb(0.118, 0.227, 0.541), // navy
-    rule: rgb(0.82, 0.84, 0.87),
+    muted: rgb(0.4, 0.43, 0.48),
+    accent: rgb(...design.accent),
+    rule: rgb(0.8, 0.82, 0.85),
   };
 
   const doc = await PDFDocument.create();
   doc.setTitle('Resume');
   doc.setCreator('ResumeIQ');
-  const regular = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const serif = design.fonts === 'serif';
+  const regular = await doc.embedFont(serif ? StandardFonts.TimesRoman : StandardFonts.Helvetica);
+  const bold = await doc.embedFont(serif ? StandardFonts.TimesRomanBold : StandardFonts.HelveticaBold);
 
+  const { margin } = design;
+  const contentWidth = PAGE.width - margin * 2;
   let page = doc.addPage([PAGE.width, PAGE.height]);
-  let y = PAGE.height - PAGE.margin; // the "pen" position, moving down the page
+  let y = PAGE.height - margin; // the "pen" position, moving down the page
 
   // Starts a new page when the next item would not fit on this one.
   function need(height) {
-    if (y - height < PAGE.margin) {
+    if (y - height < margin) {
       page = doc.addPage([PAGE.width, PAGE.height]);
-      y = PAGE.height - PAGE.margin;
+      y = PAGE.height - margin;
     }
   }
 
-  function write(text, { font = regular, size = 10.5, color = colors.text, indent = 0, lineGap = 3.5 } = {}) {
-    wrap(text, font, size, CONTENT_WIDTH - indent).forEach((line) => {
+  function write(text, { font = regular, size = design.body, color = colors.text, indent = 0, lineGap = design.lineGap, center = false } = {}) {
+    wrap(text, font, size, contentWidth - indent).forEach((line) => {
       need(size + lineGap);
       y -= size;
-      page.drawText(line, { x: PAGE.margin + indent, y, size, font, color });
+      const x = center ? margin + (contentWidth - font.widthOfTextAtSize(line, size)) / 2 : margin + indent;
+      page.drawText(line, { x, y, size, font, color });
       y -= lineGap;
     });
   }
 
-  const lines = toPrintable(resumeText).split('\n').map((line) => line.trim());
+  function rule(thickness = 0.7, color = colors.rule, from = margin, to = margin + contentWidth) {
+    page.drawLine({ start: { x: from, y }, end: { x: to, y }, thickness, color });
+  }
+
+  // Join sentences that were broken across short lines, so paragraphs fill the page width.
+  const lines = reflowParagraphs(toPrintable(resumeText)).split('\n').map((line) => line.trim());
   let index = lines.findIndex((line) => line);
   if (index === -1) index = lines.length;
 
-  // First line: the name.
-  if (index < lines.length) {
-    write(lines[index], { font: bold, size: 20, lineGap: 6 });
-    index += 1;
-  }
-  // Lines directly under the name (contact details), until a blank line or a heading.
+  // Name, then the lines directly under it (contact details) up to the first heading.
+  const name = index < lines.length ? lines[index] : '';
+  index += name ? 1 : 0;
+  const contact = [];
   while (index < lines.length && lines[index] && !isHeading(lines[index])) {
-    write(lines[index], { size: 9.5, color: colors.muted, lineGap: 3 });
+    contact.push(lines[index]);
     index += 1;
   }
-  y -= 4;
 
+  /* ---------- Header ---------- */
+  {
+    const center = design.header === 'center';
+    if (name) write(name, { font: bold, size: design.nameSize, lineGap: 6, center });
+    contact.forEach((line) => write(line, { size: 9.5, color: colors.muted, lineGap: 3, center }));
+    if (center) {
+      y -= 6;
+      rule(0.9, colors.text);
+    }
+    y -= 4;
+  }
+
+  /* ---------- Body ---------- */
   let previousBlank = false;
   for (; index < lines.length; index += 1) {
     const line = lines[index];
@@ -133,22 +175,28 @@ async function renderResumePdf(resumeText) {
     previousBlank = false;
 
     if (isHeading(line)) {
-      need(60); // keep a heading together with the lines under it
-      y -= 8;
-      write(line.replace(/[\s:]+$/, '').toUpperCase(), { font: bold, size: 11, color: colors.accent, lineGap: 3 });
-      page.drawLine({
-        start: { x: PAGE.margin, y },
-        end: { x: PAGE.margin + CONTENT_WIDTH, y },
-        thickness: 0.7,
-        color: colors.rule,
-      });
-      y -= 6;
+      const title = line.replace(/[\s:]+$/, '').toUpperCase();
+      need(64); // keep a heading together with the lines under it
+      y -= 9;
+
+      if (design.heading === 'double') {
+        // Centred, between two thin rules.
+        rule(0.6, colors.rule);
+        y -= 4;
+        write(title, { font: bold, size: design.headingSize, color: colors.text, lineGap: 4, center: true });
+        rule(0.6, colors.rule);
+        y -= 7;
+      } else {
+        write(title, { font: bold, size: design.headingSize, color: colors.accent, lineGap: 3 });
+        rule();
+        y -= 6;
+      }
       continue;
     }
 
     if (BULLET.test(line)) {
       need(14);
-      page.drawText('•', { x: PAGE.margin + 2, y: y - 10.5, size: 10.5, font: regular, color: colors.text });
+      page.drawText('•', { x: margin + 2, y: y - design.body, size: design.body, font: regular, color: colors.text });
       write(line.replace(BULLET, ''), { indent: 13 });
       continue;
     }
@@ -156,7 +204,35 @@ async function renderResumePdf(resumeText) {
     write(line);
   }
 
-  return Buffer.from(await doc.save());
+  return { bytes: Buffer.from(await doc.save()), pages: doc.getPageCount(), leftOnLastPage: y - margin };
 }
 
-module.exports = { renderResumePdf };
+/**
+ * Builds the PDF. If the resume spills only a little onto one extra page, it
+ * is drawn again slightly tighter (smaller margins and type) so it ends on a
+ * full page. A few stray lines alone on a last page look careless.
+ */
+async function renderResumePdf(resumeText, templateId = 'classic') {
+  const design = TEMPLATES[templateId] || TEMPLATES.classic;
+  const first = await drawResume(resumeText, design);
+
+  const usable = PAGE.height - design.margin * 2;
+  const spill = usable - first.leftOnLastPage; // how much of the last page is used
+  if (first.pages < 2 || spill > usable * 0.3) return first.bytes;
+
+  for (const scale of [0.95, 0.9, 0.86]) {
+    const tighter = {
+      ...design,
+      margin: Math.round(design.margin * (scale - 0.04)),
+      body: design.body * scale,
+      nameSize: design.nameSize * scale,
+      headingSize: design.headingSize * scale,
+      lineGap: design.lineGap * scale,
+    };
+    const attempt = await drawResume(resumeText, tighter);
+    if (attempt.pages < first.pages) return attempt.bytes;
+  }
+  return first.bytes;
+}
+
+module.exports = { renderResumePdf, listTemplates, TEMPLATES, isHeading, BULLET };

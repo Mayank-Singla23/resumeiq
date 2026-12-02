@@ -52,7 +52,8 @@ const analysisLimiter = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => req.method !== 'POST',
+  // One-click edits are cheap text changes, so they are not counted here.
+  skip: (req) => req.method !== 'POST' || /\/resume\/(suggestions|apply)$/.test(req.path),
   message: { message: 'You are running analyses too quickly. Wait a minute and try again.' },
 });
 
@@ -82,6 +83,7 @@ app.get('/api/health', async (req, res) => {
     service: 'resumeiq-api',
     database,
     aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    emailConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS),
   });
 });
 

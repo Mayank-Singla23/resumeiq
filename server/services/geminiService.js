@@ -18,6 +18,7 @@ function emptyRecommendations(notice = '') {
     actionItems: [],
     sectionFeedback: [],
     placementSuggestions: [],
+    lineEdits: [],
     notice,
   };
 }
@@ -52,7 +53,7 @@ function parseModelJson(raw) {
  * Never trust model output. Every field is type-checked, trimmed and capped,
  * and missing-skill notes are kept only for skills our own matcher found missing.
  */
-function sanitizeFeedback(parsed, missingSkills) {
+function sanitizeFeedback(parsed, missingSkills, resumeText = '') {
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('Model returned an unexpected shape.');
   }
@@ -77,6 +78,17 @@ function sanitizeFeedback(parsed, missingSkills) {
     }))
     .filter((project) => project.title && project.description)
     .slice(0, LIMITS.projects);
+
+  // Line rewrites can be applied with one click, so each one must point at
+  // text that really exists in the resume. Anything else is dropped.
+  const normalise = (value) => String(value).replace(/\s+/g, ' ').trim();
+  const resumeFlat = normalise(resumeText);
+  const edits = Array.isArray(parsed.lineEdits) ? parsed.lineEdits : [];
+  const lineEdits = edits
+    .map((item) => ({ original: asText(item?.original, 400), improved: asText(item?.improved, 500), reason: asText(item?.reason, 200) }))
+    .filter((item) => item.original.length >= 8 && item.improved && item.improved !== item.original)
+    .filter((item) => resumeFlat.includes(normalise(item.original)))
+    .slice(0, 5);
 
   const placements = Array.isArray(parsed.placementSuggestions) ? parsed.placementSuggestions : [];
   const placementSuggestions = placements
@@ -108,6 +120,7 @@ function sanitizeFeedback(parsed, missingSkills) {
       actionItems: asTextList(parsed.actionItems),
       sectionFeedback,
       placementSuggestions,
+      lineEdits,
       notice: '',
     },
     aiAvailable: true,
@@ -149,6 +162,18 @@ function buildSchema(Type) {
         },
       },
       actionItems: stringList,
+      lineEdits: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.OBJECT,
+          properties: {
+            original: { type: Type.STRING },
+            improved: { type: Type.STRING },
+            reason: { type: Type.STRING },
+          },
+          required: ['original', 'improved', 'reason'],
+        },
+      },
       placementSuggestions: {
         type: Type.ARRAY,
         items: {
@@ -177,7 +202,7 @@ function buildSchema(Type) {
     },
     required: [
       'overallFeedback', 'strengths', 'weaknesses', 'missingSkillNotes',
-      'contentSuggestions', 'summarySuggestion', 'projectIdeas', 'actionItems', 'sectionFeedback', 'placementSuggestions',
+      'contentSuggestions', 'summarySuggestion', 'projectIdeas', 'actionItems', 'sectionFeedback', 'placementSuggestions', 'lineEdits',
     ],
   };
 }
@@ -219,6 +244,7 @@ What to return:
 - summarySuggestion: a better professional summary of 2 to 3 sentences, built only from facts in the resume. If the resume has no summary, write one from its facts.
 - projectIdeas: 2 or 3 small projects the candidate could really build to learn and demonstrate the missing skills. "skills" lists the missing skills each project covers.
 - actionItems: up to 5 short next steps, most valuable first.
+- lineEdits: up to 5 rewrites of single lines that are weak or vague. "original" must be copied EXACTLY, character for character, from one line of the resume text (do not join lines, do not fix its spelling). "improved" is the same line written more clearly, starting with a strong verb, using ONLY facts already in the resume: no new skills, tools, numbers or results. "reason" is one short sentence. Do not include a line unless the rewrite is clearly better.
 - placementSuggestions: up to 6 edits that say exactly WHERE in this resume to make a change. "change" is what to add, move or reword. "where" names the exact place, quoting the existing heading or line (for example: in the Skills line, right after "MySQL"; or: as a new bullet under "Web Development Intern, Example Labs"; or: move the Skills section above Projects). "reason" is one short sentence. Follow the honesty rules: for anything not already in the resume, say to add it only once it is true.
 - sectionFeedback: one entry for each of these sections, in this order: Summary, Skills, Projects, Experience, Education. "verdict" is exactly one of: strong, ok, weak, missing. "comment" says what you see in that section for this job (1 to 2 sentences). "suggestion" is the single most useful change to that section.
 
@@ -280,7 +306,7 @@ async function callGemini(ai, Type, model, input) {
       maxOutputTokens: 8192,
     },
   });
-  return sanitizeFeedback(parseModelJson(response.text), input.missingSkills || []);
+  return sanitizeFeedback(parseModelJson(response.text), input.missingSkills || [], input.resumeText || '');
 }
 
 /**

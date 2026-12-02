@@ -37,7 +37,7 @@ export default function ForgotPassword() {
           <p className="mt-3 text-sm font-semibold text-emerald-900">Check your email</p>
           <p className="mt-1 text-sm leading-relaxed text-emerald-800">{sentMessage}</p>
           <p className="mt-3 text-xs leading-relaxed text-emerald-800">
-            Running the project locally without email set up? The link is printed in the backend terminal.
+            It can take a minute to arrive. Check your spam folder too.
           </p>
         </div>
       ) : (

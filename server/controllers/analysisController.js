@@ -48,6 +48,29 @@ const retryAi = asyncHandler(async (req, res) => {
   res.json({ analysis });
 });
 
+const downloadResumeDocx = asyncHandler(async (req, res) => {
+  const { buffer, fileName } = await analysisService.buildResumeDocx(req.userId, req.params.id, String(req.query.template || ''));
+  res.set({
+    'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'Content-Disposition': `attachment; filename="${fileName}"`,
+    'Content-Length': buffer.length,
+  });
+  res.send(buffer);
+});
+
+const reanalyse = asyncHandler(async (req, res) => {
+  const analysis = await analysisService.reanalyseUpdatedResume(req.userId, req.params.id);
+  res.status(201).json({ analysis });
+});
+
+const editSuggestions = asyncHandler(async (req, res) => {
+  res.json(await analysisService.getEditSuggestions(req.userId, req.params.id, req.body.text));
+});
+
+const applyEdit = asyncHandler(async (req, res) => {
+  res.json(await analysisService.applyEditSuggestion(req.userId, req.params.id, req.body.text, req.body.suggestionId));
+});
+
 const getResume = asyncHandler(async (req, res) => {
   res.json(await analysisService.getResumeText(req.userId, req.params.id));
 });
@@ -57,7 +80,7 @@ const updateResume = asyncHandler(async (req, res) => {
 });
 
 const downloadResumePdf = asyncHandler(async (req, res) => {
-  const { buffer, fileName } = await analysisService.buildResumePdf(req.userId, req.params.id);
+  const { buffer, fileName } = await analysisService.buildResumePdf(req.userId, req.params.id, String(req.query.template || ''));
   res.set({
     'Content-Type': 'application/pdf',
     'Content-Disposition': `attachment; filename="${fileName}"`,
@@ -66,4 +89,4 @@ const downloadResumePdf = asyncHandler(async (req, res) => {
   res.send(buffer);
 });
 
-module.exports = { create, list, detail, remove, extractText, retryAi, getResume, updateResume, downloadResumePdf };
+module.exports = { create, list, detail, remove, extractText, retryAi, getResume, updateResume, downloadResumePdf, downloadResumeDocx, reanalyse, editSuggestions, applyEdit };

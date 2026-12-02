@@ -6,7 +6,9 @@ const { extractResume } = require('./resumeParser');
 const { scoreResume, buildRuleFeedback, resolveJobTitle } = require('./scoringService');
 const { generateFeedback } = require('./geminiService');
 const { toPublicAnalysis } = require('../utils/presenter');
-const { renderResumePdf } = require('./pdfService');
+const { renderResumePdf, listTemplates, TEMPLATES } = require('./pdfService');
+const { renderResumeDocx } = require('./docxService');
+const { buildSuggestions, applySuggestion, normaliseLayout } = require('./resumeEditService');
 
 function wordCount(value) {
   return String(value || '').trim().split(/\s+/).filter(Boolean).length;
@@ -39,17 +41,21 @@ function auditIssuesOf(atsAudit) {
 
 const SKIPPED_NOTICE = 'AI feedback was skipped for this run. Open the AI feedback tab and choose "Get AI feedback" to request it.';
 
+async function assertDailyLimit(userId) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const recent = await ResumeAnalysis.countDocuments({ userId, createdAt: { $gt: since } });
+  if (recent >= MAX_ANALYSES_PER_DAY) {
+    throw new AppError(`You have reached the limit of ${MAX_ANALYSES_PER_DAY} analyses in 24 hours. Please try again tomorrow.`, 429);
+  }
+}
+
 async function createAnalysis({ userId, file, jobDescription, jobTitle, skipAi = false }) {
   const description = String(jobDescription || '').trim();
   if (!file) {
     throw new AppError('Please upload a PDF or DOCX resume.', 400);
   }
 
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const recent = await ResumeAnalysis.countDocuments({ userId, createdAt: { $gt: since } });
-  if (recent >= MAX_ANALYSES_PER_DAY) {
-    throw new AppError(`You have reached the limit of ${MAX_ANALYSES_PER_DAY} analyses in 24 hours. Please try again tomorrow.`, 429);
-  }
+  await assertDailyLimit(userId);
   if (wordCount(description) < 40) {
     throw new AppError('Paste a job description of at least 40 words. A job title alone is not enough to score a match.', 400);
   }
@@ -67,8 +73,22 @@ async function createAnalysis({ userId, file, jobDescription, jobTitle, skipAi =
     throw new AppError('We could not read enough text from that file. If it is a scanned image, export a text-based PDF or DOCX instead.', 400);
   }
 
-  const title = resolveJobTitle(description, jobTitle);
-  const resumeMeta = { pages, format };
+  return analyseText({
+    userId,
+    resumeText,
+    fileName: path.basename(file.originalname || 'resume').slice(0, 180),
+    description,
+    title: resolveJobTitle(description, jobTitle),
+    resumeMeta: { pages, format },
+    skipAi,
+  });
+}
+
+/**
+ * Scores a resume text against a job description, gets AI feedback, and saves
+ * the result. Used for a fresh upload and for re-analysing an edited resume.
+ */
+async function analyseText({ userId, resumeText, fileName, description, title, resumeMeta, skipAi = false, extra = {} }) {
   const scored = scoreResume(resumeText, description, { ...resumeMeta, jobTitle: title });
   const ruleFeedback = buildRuleFeedback(scored);
   const { skillEvidence } = scored;
@@ -109,7 +129,7 @@ async function createAnalysis({ userId, file, jobDescription, jobTitle, skipAi =
 
   const saved = await ResumeAnalysis.create({
     userId,
-    resumeFileName: path.basename(file.originalname || 'resume').slice(0, 180),
+    resumeFileName: fileName,
     jobTitle: title,
     extractedResumeText: resumeText.slice(0, 100000),
     jobDescription: description,
@@ -117,6 +137,7 @@ async function createAnalysis({ userId, file, jobDescription, jobTitle, skipAi =
     resumeMeta,
     contentHash,
     aiReused,
+    ...extra,
     // Prefer Gemini's wording. Fall back to the rule-based lists so the report is never empty.
     strengths: ai.strengths.length ? ai.strengths : ruleFeedback.strengths,
     weaknesses: ai.weaknesses.length ? ai.weaknesses : ruleFeedback.weaknesses,
@@ -132,7 +153,7 @@ async function listAnalyses(userId) {
   const rows = await ResumeAnalysis.find({ userId })
     .sort({ createdAt: -1 })
     .limit(100)
-    .select('resumeFileName jobTitle atsScore compatibilityScore skillMatchPercentage matchedSkills missingSkills aiAvailable createdAt');
+    .select('resumeFileName jobTitle atsScore compatibilityScore skillMatchPercentage matchedSkills missingSkills aiAvailable version createdAt');
 
   return rows.map((row) => ({
     id: row._id,
@@ -144,6 +165,7 @@ async function listAnalyses(userId) {
     matchedSkills: row.matchedSkills,
     missingSkills: row.missingSkills,
     aiAvailable: row.aiAvailable,
+    version: row.version || 1,
     createdAt: row.createdAt,
   }));
 }
@@ -207,6 +229,50 @@ async function retryAiFeedback(userId, id) {
   return toPublicAnalysis(row, { includeJobDescription: true });
 }
 
+/* ---------- Resume editor: one-click suggestions ---------- */
+
+function cleanEditorText(text) {
+  const cleaned = String(text || '').replace(/\r\n?/g, '\n');
+  if (cleaned.length > MAX_RESUME_CHARS) {
+    throw new AppError('The resume text is too long. Keep it under 50,000 characters.', 400);
+  }
+  return cleaned;
+}
+
+// What can still be improved in THIS text, measured against the same job.
+function suggestionsFor(row, text) {
+  const scored = scoreResume(text, row.jobDescription, { jobTitle: row.jobTitle, format: 'text' });
+  const recommendations = row.aiAvailable ? row.recommendations?.toObject?.() || row.recommendations || {} : {};
+  const context = {
+    missingSkills: scored.missingSkills,
+    listedOnlySkills: scored.skillEvidence.filter((item) => item.status === 'listed').map((item) => item.skill),
+    ai: { summarySuggestion: recommendations.summarySuggestion, lineEdits: recommendations.lineEdits || [] },
+  };
+  return { context, suggestions: buildSuggestions(text, context) };
+}
+
+/** Lists the changes that can be applied to the given editor text. Saves nothing. */
+async function getEditSuggestions(userId, id, text) {
+  const row = await findOwnedWithText(userId, id);
+  return { suggestions: suggestionsFor(row, cleanEditorText(text)).suggestions };
+}
+
+/** Applies one suggestion to the given editor text and returns the new text. Saves nothing. */
+async function applyEditSuggestion(userId, id, text, suggestionId) {
+  const row = await findOwnedWithText(userId, id);
+  const current = cleanEditorText(text);
+  const { context, suggestions } = suggestionsFor(row, current);
+  const chosen = suggestions.find((item) => item.id === String(suggestionId) && item.auto);
+  if (!chosen) {
+    throw new AppError('That change can no longer be applied to this text.', 400);
+  }
+  const updated = applySuggestion(current, chosen.id, context);
+  if (updated === current) {
+    throw new AppError('That change made no difference to this text.', 400);
+  }
+  return { text: updated, applied: chosen.title, suggestions: suggestionsFor(row, updated).suggestions };
+}
+
 /* ---------- Resume editor: read, update and re-score, download as PDF ---------- */
 
 async function findOwnedWithText(userId, id) {
@@ -232,12 +298,14 @@ function pickScores(source) {
 async function getResumeText(userId, id) {
   const row = await findOwnedWithText(userId, id);
   return {
-    originalText: row.extractedResumeText,
-    text: row.updatedResumeText || row.extractedResumeText,
+    // Some PDFs are read with the name below the first heading. Put it back on top.
+    originalText: normaliseLayout(row.extractedResumeText),
+    text: row.updatedResumeText || normaliseLayout(row.extractedResumeText),
     edited: Boolean(row.updatedResumeText),
     resumeUpdatedAt: row.resumeUpdatedAt || null,
     originalScores: pickScores(row),
     updatedScores: row.updatedScores || null,
+    templates: listTemplates(),
   };
 }
 
@@ -279,14 +347,54 @@ async function updateResumeText(userId, id, text) {
 }
 
 // Builds a PDF from the edited text, or from the original text if nothing was edited.
-async function buildResumePdf(userId, id) {
+async function buildResumePdf(userId, id, template) {
   const row = await findOwnedWithText(userId, id);
-  const buffer = await renderResumePdf(row.updatedResumeText || row.extractedResumeText);
+  // An unknown template name falls back to the classic design.
+  const chosen = TEMPLATES[template] ? template : 'classic';
+  const buffer = await renderResumePdf(row.updatedResumeText || normaliseLayout(row.extractedResumeText), chosen);
   const baseName = row.resumeFileName.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9 _-]/g, '').trim() || 'resume';
-  return { buffer, fileName: `${baseName}-updated.pdf` };
+  return { buffer, fileName: `${baseName}-updated-${chosen}.pdf` };
+}
+
+// The same text as the PDF, as an editable Word document.
+async function buildResumeDocx(userId, id, template) {
+  const row = await findOwnedWithText(userId, id);
+  const chosen = TEMPLATES[template] ? template : 'classic';
+  const buffer = await renderResumeDocx(row.updatedResumeText || normaliseLayout(row.extractedResumeText), chosen);
+  const baseName = row.resumeFileName.replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9 _-]/g, '').trim() || 'resume';
+  return { buffer, fileName: `${baseName}-updated-${chosen}.docx` };
+}
+
+/**
+ * Saves the edited resume as a NEW analysis against the same job, so History
+ * shows version 1, version 2 and so on, and the improvement can be compared.
+ * The original analysis is left exactly as it was.
+ */
+async function reanalyseUpdatedResume(userId, id) {
+  const row = await findOwnedWithText(userId, id);
+  if (!row.updatedResumeText) {
+    throw new AppError('Save your changes first, then create the new analysis.', 400);
+  }
+  await assertDailyLimit(userId);
+
+  const version = (row.version || 1) + 1;
+  const baseName = row.resumeFileName.replace(/\.[^.]+$/, '').replace(/ \(updated v\d+\)$/, '');
+  return analyseText({
+    userId,
+    resumeText: row.updatedResumeText,
+    fileName: `${baseName} (updated v${version})`.slice(0, 180),
+    description: row.jobDescription,
+    title: row.jobTitle,
+    resumeMeta: { pages: null, format: 'edited' },
+    extra: { version, parentAnalysisId: row.parentAnalysisId || row._id },
+  });
 }
 
 module.exports = {
+  buildResumeDocx,
+  reanalyseUpdatedResume,
+  getEditSuggestions,
+  applyEditSuggestion,
   retryAiFeedback,
   getResumeText,
   updateResumeText,

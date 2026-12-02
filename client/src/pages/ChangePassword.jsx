@@ -5,6 +5,7 @@ import api, { getErrorMessage } from '../api/client';
 import { PasswordChecklist, PasswordField } from '../components/PasswordField';
 import { Alert, Button, Card, CardTitle, PageHeader } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/FeedbackContext';
 import { isStrongPassword } from '../utils/password';
 
 const empty = { currentPassword: '', newPassword: '', confirm: '' };
@@ -15,6 +16,7 @@ export default function ChangePassword() {
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const toast = useToast();
 
   function update(event) {
     setDone(false);
@@ -49,6 +51,7 @@ export default function ChangePassword() {
       setSession(response.data.token, response.data.user);
       setForm(empty);
       setDone(true);
+      toast.success('Password changed.');
     } catch (requestError) {
       setError(getErrorMessage(requestError, 'Could not change your password.'));
     } finally {

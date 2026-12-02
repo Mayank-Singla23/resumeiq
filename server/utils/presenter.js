@@ -19,6 +19,8 @@ function toPublicAnalysis(doc, { includeJobDescription = false } = {}) {
     resumeMeta: doc.resumeMeta,
     placementSuggestions: doc.placementSuggestions,
     aiReused: doc.aiReused,
+    version: doc.version || 1,
+    parentAnalysisId: doc.parentAnalysisId,
     matchedKeywords: doc.matchedKeywords,
     missingKeywords: doc.missingKeywords,
     strengths: doc.strengths,
